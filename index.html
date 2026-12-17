@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Invitación | Delcy & Julio - Matrimonio Civil</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Tipografías elegantes y románticas -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <!-- API de YouTube IFrame Player -->
+    <script src="https://www.youtube.com/iframe_api"></script>
+    <!-- Iconos FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        ivory: '#FAF8F5',
+                        gold: {
+                            light: '#DFC58E',
+                            DEFAULT: '#C5A059',
+                            dark: '#9E7B34'
+                        },
+                        sage: {
+                            light: '#8B9A82',
+                            DEFAULT: '#6B7C64',
+                            dark: '#4D5C47'
+                        },
+                        charcoal: '#2C2A29'
+                    },
+                    fontFamily: {
+                        script: ['"Great Vibes"', 'cursive'],
+                        serif: ['"Playfair Display"', 'serif'],
+                        sans: ['"Montserrat"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Estilos base y animaciones */
+        body {
+            background-color: #EDEAE4;
+            color: #2C2A29;
+            font-family: 'Montserrat', sans-serif;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Marco móvil tipo tarjeta de WhatsApp */
+        .invitation-shell {
+            max-width: 480px;
+            margin: 0 auto;
+            min-height: 100vh;
+            background-color: #FAF8F5;
+            position: relative;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.12);
+            overflow: hidden;
+        }
+
+        /* Fondo de pétalos / destellos */
+        #petals-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 40;
+        }
+
+        /* Pantalla de bienvenida (Sobre) */
+        #envelope-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #F5F2EB 0%, #E7E1D4 100%);
+            transition: opacity 0.9s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.9s ease;
+        }
+
+        #envelope-screen.hidden-screen {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .envelope-card {
+            background: #FAF8F5;
+            border: 1px solid rgba(197, 160, 89, 0.45);
+            box-shadow: 0 25px 60px rgba(44, 42, 41, 0.15), inset 0 0 0 8px #FAF8F5, inset 0 0 0 9px rgba(197, 160, 89, 0.25);
+        }
+
+        /* Sello dorado pulsante */
+        .wax-seal {
+            background: radial-gradient(circle at 30% 30%, #E5CE9A, #C5A059 60%, #9E7B34 100%);
+            box-shadow: 0 8px 20px rgba(158, 123, 52, 0.4), inset 0 2px 4px rgba(255, 255, 255, 0.5);
+            animation: gentlePulse 2.4s infinite ease-in-out;
+        }
+
+        @keyframes gentlePulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 8px 20px rgba(158, 123, 52, 0.4); }
+            50% { transform: scale(1.06); box-shadow: 0 12px 28px rgba(197, 160, 89, 0.65); }
+        }
+
+        /* Animación de entrada de secciones */
+        .fade-in-up {
+            opacity: 0;
+            transform: translateY(22px);
+            transition: opacity 0.8s ease, transform 0.8s ease;
+        }
+        .fade-in-up.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Carrusel suave */
+        .carousel-track {
+            display: flex;
+            transition: transform 0.55s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        /* Botón flotante de música */
+        .music-btn-spin {
+            animation: spinSlow 6s linear infinite;
+        }
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* Líneas ornamentales */
+        .ornament-line {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #C5A059, transparent);
+        }
+
+        /* Mensaje Toast personalizado (sin usar alert) */
+        #toast {
+            position: fixed;
+            bottom: 90px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            opacity: 0;
+            transition: all 0.35s ease;
+            z-index: 200;
+            pointer-events: none;
+        }
+        #toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Lienzo para pétalos y destellos dorados flotantes -->
+    <canvas id="petals-canvas"></canvas>
+
+    <!-- Notificación Toast -->
+    <div id="toast" class="bg-charcoal/90 text-ivory text-xs sm:text-sm px-5 py-2.5 rounded-full shadow-xl border border-gold/40 backdrop-blur-sm text-center max-w-[90vw]">
+        Enlace copiado para compartir
+    </div>
+
+    <!-- =========================================================
+         REPRODUCTOR DE AUDIO LOCAL (CANCIÓN ADJUNTA)
+    ========================================================== -->
+    <audio id="wedding-audio" src="cancion.mp3" loop preload="auto"></audio>
+
+    <!-- =========================================================
+         BOTÓN FLOTANTE DE MÚSICA E INDICADOR DE ESTADO
+    ========================================================== -->
+    <div id="music-controls" class="fixed top-4 right-4 z-50 hidden flex-col items-end gap-2">
+        <div class="flex items-center gap-2 bg-ivory/95 backdrop-blur-md border border-gold/50 rounded-full pl-3.5 pr-1.5 py-1.5 shadow-lg">
+            <div class="text-right leading-tight">
+                <p id="music-status-text" class="text-[10px] font-semibold uppercase tracking-wider text-gold-dark">Canción</p>
+                <p id="music-substatus-text" class="text-[9px] text-sage">Listo</p>
+            </div>
+            <button id="music-toggle-btn" type="button" aria-label="Reproducir o pausar música"
+                class="w-9 h-9 rounded-full bg-gold text-white shadow flex items-center justify-center hover:bg-gold-dark transition-all duration-300 cursor-pointer">
+                <i id="music-icon" class="fa-solid fa-play text-xs"></i>
+            </button>
+        </div>
+
+        <!-- Opción para cargar la canción adjunta en la vista previa si no existe cancion.mp3 -->
+        <div id="music-fallback-panel" class="hidden bg-ivory/95 backdrop-blur-md border border-gold/40 rounded-2xl p-2.5 shadow-xl text-right max-w-[220px]">
+            <p class="text-[10px] text-charcoal/80 mb-2 leading-snug">
+                No se encontró <strong>cancion.mp3</strong> en esta carpeta. Puedes elegir tu archivo de audio para probarlo aquí:
+            </p>
+            <label for="upload-audio"
+                class="w-full px-2.5 py-1.5 rounded-full bg-gold text-white text-[10px] font-medium hover:bg-gold-dark transition flex items-center justify-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-music text-[10px]"></i>
+                <span>Cargar mi canción</span>
+            </label>
+            <input id="upload-audio" type="file" accept="audio/*" class="hidden">
+        </div>
+    </div>
+
+    <!-- =========================================================
+         REPRODUCTOR OCULTO DE YOUTUBE (AUDIO DE FONDO)
+    ========================================================== -->
+    <div id="youtube-player-container" class="fixed -left-[9999px] -top-[9999px] w-1 h-1 opacity-0 pointer-events-none" aria-hidden="true">
+        <div id="yt-player"></div>
+    </div>
+
+    <!-- =========================================================
+         BOTÓN FLOTANTE DE MÚSICA E INDICADOR DE ESTADO
+    ========================================================== -->
+    <div id="music-controls" class="fixed top-4 right-4 z-50 hidden flex-col items-end gap-2">
+        <div class="flex items-center gap-2 bg-ivory/95 backdrop-blur-md border border-gold/50 rounded-full pl-3.5 pr-1.5 py-1.5 shadow-lg">
+            <div class="text-right leading-tight">
+                <p id="music-status-text" class="text-[10px] font-semibold uppercase tracking-wider text-gold-dark">Canción</p>
+                <p id="music-substatus-text" class="text-[9px] text-sage">Listo</p>
+            </div>
+            <button id="music-toggle-btn" type="button" aria-label="Reproducir o pausar música"
+                class="w-9 h-9 rounded-full bg-gold text-white shadow flex items-center justify-center hover:bg-gold-dark transition-all duration-300 cursor-pointer">
+                <i id="music-icon" class="fa-solid fa-play text-xs"></i>
+            </button>
+        </div>
+
+        <!-- Opciones de respaldo si YouTube es bloqueado o falla -->
+        <div id="music-fallback-panel" class="hidden bg-ivory/95 backdrop-blur-md border border-gold/40 rounded-2xl p-2.5 shadow-xl text-right max-w-[210px]">
+            <p class="text-[10px] text-charcoal/80 mb-2 leading-snug">
+                El navegador bloqueó el audio de YouTube.
+            </p>
+            <div class="flex flex-col gap-1.5">
+                <a href="https://www.youtube.com/watch?v=irdQSKly9Vs" target="_blank" rel="noopener noreferrer"
+                    class="w-full px-2.5 py-1.5 rounded-full bg-[#FF0000] text-white text-[10px] font-medium hover:opacity-90 transition flex items-center justify-center gap-1.5">
+                    <i class="fa-brands fa-youtube text-[10px]"></i>
+                    <span>Abrir en YouTube</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         CONTENIDO PRINCIPAL DE LA TARJETA (FORMATO MÓVIL)
+    ========================================================== -->
+    <main class="invitation-shell">
+
+        <!-- 1. PORTADA PRINCIPAL -->
+        <section class="relative pt-14 pb-10 px-6 text-center bg-gradient-to-b from-[#F4EFE6] via-ivory to-ivory">
+            <!-- Detalle floral superior -->
+            <div class="flex items-center justify-center gap-3 text-sage mb-3">
+                <span class="h-px w-10 bg-gold/60"></span>
+                <i class="fa-solid fa-ring text-gold text-base"></i>
+                <span class="h-px w-10 bg-gold/60"></span>
+            </div>
+
+            <p class="uppercase tracking-[0.26em] text-[11px] text-sage font-medium mb-4">
+                ¡Nos Casamos!
+            </p>
+
+            <h2 class="font-script text-5xl sm:text-6xl text-gold-dark leading-none mb-2">
+                Delcy Nydia
+            </h2>
+            <p class="font-serif italic text-xs text-charcoal/70 uppercase tracking-widest mb-2">
+                Pozo Meza
+            </p>
+
+            <div class="font-script text-4xl text-sage my-1">&amp;</div>
+
+            <h2 class="font-script text-5xl sm:text-6xl text-gold-dark leading-none mb-2">
+                Julio César
+            </h2>
+            <p class="font-serif italic text-xs text-charcoal/70 uppercase tracking-widest mb-6">
+                López Godoy
+            </p>
+
+            <div class="inline-flex items-center gap-3 bg-white/80 border border-gold/40 px-5 py-2 rounded-full shadow-sm">
+                <span class="text-xs font-serif font-semibold tracking-wider text-charcoal">26</span>
+                <span class="w-1.5 h-1.5 rounded-full bg-gold"></span>
+                <span class="text-xs font-serif uppercase tracking-widest text-sage-dark font-medium">Diciembre</span>
+                <span class="w-1.5 h-1.5 rounded-full bg-gold"></span>
+                <span class="text-xs font-serif font-semibold tracking-wider text-charcoal">2026</span>
+            </div>
+        </section>
+
+        <!-- 2. GALERÍA INTERACTIVA DE FOTOS (CARRUSEL DE 3 FOTOS) -->
+        <section class="px-5 py-6 fade-in-up">
+            <div class="text-center mb-4">
+                <p class="font-serif italic text-sm text-sage-dark">Nuestra historia en imágenes</p>
+            </div>
+
+            <!-- Contenedor del Carrusel -->
+            <div class="relative rounded-3xl overflow-hidden shadow-xl border-4 border-white bg-[#EAE5DC]">
+                <div id="carousel-track" class="carousel-track">
+                    <!-- Foto 1: En el jardín con flores -->
+                    <div class="w-full flex-shrink-0 relative aspect-[4/5]">
+                        <img id="photo-1"
+                             src="WhatsApp Image 2026-12-16 at 10.33.26 PM (2).jpeg"
+                             onerror="this.src='https://placehold.co/600x750/E8E3D9/6B7C64?text=Foto+1%3A+En+el+jard%C3%ADn+con+flores'"
+                             alt="Delcy y Julio en el jardín con flores"
+                             class="w-full h-full object-cover">
+                        <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent p-4 pt-10 text-white">
+                            <p class="font-serif italic text-sm text-center">Nuestro amor florece cada día</p>
+                        </div>
+                    </div>
+
+                    <!-- Foto 2: Atardecer en la playa -->
+                    <div class="w-full flex-shrink-0 relative aspect-[4/5]">
+                        <img id="photo-2"
+                             src="WhatsApp Image 2026-12-16 at 10.33.26 PM (1).jpeg"
+                             onerror="this.src='https://placehold.co/600x750/F0DFC8/9E7B34?text=Foto+2%3A+Atardecer+en+la+playa'"
+                             alt="Delcy y Julio en un atardecer en la playa"
+                             class="w-full h-full object-cover">
+                        <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent p-4 pt-10 text-white">
+                            <p class="font-serif italic text-sm text-center">Caminando juntos hacia el horizonte</p>
+                        </div>
+                    </div>
+
+                    <!-- Foto 3: Selfie sonriendo -->
+                    <div class="w-full flex-shrink-0 relative aspect-[4/5]">
+                        <img id="photo-3"
+                             src="WhatsApp Image 2026-12-16 at 10.33.26 PM.jpeg"
+                             onerror="this.src='https://placehold.co/600x750/E4E9E2/4D5C47?text=Foto+3%3A+Selfie+sonriendo'"
+                             alt="Delcy y Julio sonriendo juntos"
+                             class="w-full h-full object-cover">
+                        <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent p-4 pt-10 text-white">
+                            <p class="font-serif italic text-sm text-center">Tu sonrisa es mi lugar favorito</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botones Anterior / Siguiente -->
+                <button id="prev-slide" type="button" aria-label="Foto anterior"
+                    class="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/80 backdrop-blur-sm text-charcoal shadow-md flex items-center justify-center hover:bg-gold hover:text-white transition">
+                    <i class="fa-solid fa-chevron-left text-xs"></i>
+                </button>
+                <button id="next-slide" type="button" aria-label="Foto siguiente"
+                    class="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/80 backdrop-blur-sm text-charcoal shadow-md flex items-center justify-center hover:bg-gold hover:text-white transition">
+                    <i class="fa-solid fa-chevron-right text-xs"></i>
+                </button>
+            </div>
+
+            <!-- Indicadores (Puntos) -->
+            <div class="flex items-center justify-center gap-2 mt-4">
+                <button type="button" class="carousel-dot w-6 h-2 rounded-full bg-gold transition-all" data-index="0" aria-label="Ver foto 1"></button>
+                <button type="button" class="carousel-dot w-2 h-2 rounded-full bg-gold/30 transition-all" data-index="1" aria-label="Ver foto 2"></button>
+                <button type="button" class="carousel-dot w-2 h-2 rounded-full bg-gold/30 transition-all" data-index="2" aria-label="Ver foto 3"></button>
+            </div>
+
+            <!-- Selector rápido para cargar las 3 fotos desde el dispositivo si se desea -->
+            <div class="mt-4 text-center">
+                <label for="upload-photos" class="inline-flex items-center gap-2 text-[11px] text-sage-dark/80 hover:text-gold-dark cursor-pointer border border-sage/30 rounded-full px-3.5 py-1.5 bg-white/60 transition">
+                    <i class="fa-regular fa-images"></i>
+                    <span>Personalizar fotos de la galería</span>
+                </label>
+                <input id="upload-photos" type="file" accept="image/*" multiple class="hidden">
+            </div>
+        </section>
+
+        <!-- 3. CUENTA REGRESIVA EN TIEMPO REAL -->
+        <section class="px-6 py-8 text-center fade-in-up">
+            <div class="bg-white rounded-3xl p-6 shadow-md border border-gold/25">
+                <p class="uppercase tracking-[0.22em] text-[10px] text-sage font-semibold mb-1">Solo faltan</p>
+                <h3 class="font-serif text-xl text-gold-dark mb-5">Para el gran día</h3>
+
+                <div class="grid grid-cols-4 gap-2">
+                    <div class="bg-ivory rounded-2xl py-3 px-1 border border-gold/20">
+                        <div id="cd-days" class="font-serif text-2xl font-bold text-charcoal">00</div>
+                        <div class="text-[10px] uppercase tracking-wider text-sage mt-0.5">Días</div>
+                    </div>
+                    <div class="bg-ivory rounded-2xl py-3 px-1 border border-gold/20">
+                        <div id="cd-hours" class="font-serif text-2xl font-bold text-charcoal">00</div>
+                        <div class="text-[10px] uppercase tracking-wider text-sage mt-0.5">Horas</div>
+                    </div>
+                    <div class="bg-ivory rounded-2xl py-3 px-1 border border-gold/20">
+                        <div id="cd-minutes" class="font-serif text-2xl font-bold text-charcoal">00</div>
+                        <div class="text-[10px] uppercase tracking-wider text-sage mt-0.5">Min</div>
+                    </div>
+                    <div class="bg-ivory rounded-2xl py-3 px-1 border border-gold/20">
+                        <div id="cd-seconds" class="font-serif text-2xl font-bold text-gold-dark">00</div>
+                        <div class="text-[10px] uppercase tracking-wider text-sage mt-0.5">Seg</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. SECCIÓN DE LOS PADRES -->
+        <section class="px-6 py-6 text-center fade-in-up">
+            <div class="ornament-line w-40 mx-auto mb-6"></div>
+
+            <p class="font-serif italic text-sm text-charcoal/80 mb-6 px-2">
+                Con la bendición y el amor incondicional de nuestros padres:
+            </p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 bg-white/70 rounded-3xl p-6 border border-gold/20 shadow-sm">
+                <!-- Padres de la Novia -->
+                <div>
+                    <p class="uppercase tracking-[0.2em] text-[10px] text-sage font-semibold mb-2">Padres de la Novia</p>
+                    <p class="font-serif text-base text-charcoal font-medium leading-snug">Héctor Pozo Mendoza</p>
+                    <p class="font-serif text-gold text-sm my-1">&amp;</p>
+                    <p class="font-serif text-base text-charcoal font-medium leading-snug">Bella María Meza Minaya</p>
+                </div>
+
+                <!-- Separador en móvil -->
+                <div class="sm:hidden ornament-line w-20 mx-auto"></div>
+
+                <!-- Padres del Novio -->
+                <div>
+                    <p class="uppercase tracking-[0.2em] text-[10px] text-sage font-semibold mb-2">Padres del Novio</p>
+                    <p class="font-serif text-base text-charcoal font-medium leading-snug">Nolasco López Tarazona</p>
+                    <p class="font-serif text-gold text-sm my-1">&amp;</p>
+                    <p class="font-serif text-base text-charcoal font-medium leading-snug">Feliciana Godoy Tucto</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. DETALLES DEL EVENTO (FECHA, HORA, LUGAR) -->
+        <section class="px-6 py-6 text-center fade-in-up">
+            <div class="bg-sage-dark text-ivory rounded-3xl p-7 shadow-xl relative overflow-hidden">
+                <!-- Acento decorativo de fondo -->
+                <div class="absolute -top-10 -right-10 w-32 h-32 rounded-full border border-gold/20"></div>
+                <div class="absolute -bottom-10 -left-10 w-28 h-28 rounded-full border border-gold/20"></div>
+
+                <i class="fa-solid fa-champagne-glasses text-gold-light text-2xl mb-3"></i>
+                <h3 class="font-serif text-2xl text-gold-light mb-6">Matrimonio Civil</h3>
+
+                <div class="space-y-5 relative z-10">
+                    <!-- Fecha -->
+                    <div class="flex flex-col items-center">
+                        <div class="w-10 h-10 rounded-full bg-white/10 border border-gold/40 flex items-center justify-center text-gold-light mb-2">
+                            <i class="fa-regular fa-calendar"></i>
+                        </div>
+                        <p class="uppercase tracking-[0.2em] text-[10px] text-ivory/70">Fecha</p>
+                        <p class="font-serif text-lg font-medium mt-0.5">Sábado, 26 de diciembre de 2026</p>
+                        <p class="text-xs text-ivory/70">26 / 12 / 2026</p>
+                    </div>
+
+                    <div class="h-px w-20 bg-gold/30 mx-auto"></div>
+
+                    <!-- Hora -->
+                    <div class="flex flex-col items-center">
+                        <div class="w-10 h-10 rounded-full bg-white/10 border border-gold/40 flex items-center justify-center text-gold-light mb-2">
+                            <i class="fa-regular fa-clock"></i>
+                        </div>
+                        <p class="uppercase tracking-[0.2em] text-[10px] text-ivory/70">Hora</p>
+                        <p class="font-serif text-lg font-medium mt-0.5">12:00 del mediodía</p>
+                    </div>
+
+                    <div class="h-px w-20 bg-gold/30 mx-auto"></div>
+
+                    <!-- Lugar -->
+                    <div class="flex flex-col items-center">
+                        <div class="w-10 h-10 rounded-full bg-white/10 border border-gold/40 flex items-center justify-center text-gold-light mb-2">
+                            <i class="fa-solid fa-location-dot"></i>
+                        </div>
+                        <p class="uppercase tracking-[0.2em] text-[10px] text-ivory/70">Lugar</p>
+                        <p class="font-serif text-xl font-medium mt-0.5">Turmanya - Rosavero</p>
+                    </div>
+                </div>
+
+                <!-- Botones de Calendario -->
+                <div class="mt-7 flex flex-col gap-2.5">
+                    <button id="download-ics-btn" type="button"
+                        class="w-full py-3 px-4 rounded-full bg-gold hover:bg-gold-light text-charcoal font-semibold text-xs uppercase tracking-wider shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-regular fa-calendar-plus text-sm"></i>
+                        <span>Agregar al Calendario</span>
+                    </button>
+                    <a href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=Matrimonio+Civil+de+Delcy+y+Julio&dates=20261226T170000Z/20261226T220000Z&details=Celebraci%C3%B3n+del+matrimonio+civil+de+Delcy+Nydia+Pozo+Meza+y+Julio+C%C3%A9sar+L%C3%B3pez+Godoy.+Confirmaciones+al+993111572.&location=Turmanya+-+Rosavero"
+                       target="_blank" rel="noopener noreferrer"
+                       class="w-full py-2.5 px-4 rounded-full bg-white/10 hover:bg-white/20 text-ivory border border-gold/40 font-medium text-xs tracking-wide transition flex items-center justify-center gap-2">
+                        <i class="fa-brands fa-google text-xs"></i>
+                        <span>Abrir en Google Calendar</span>
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. CONFIRMACIÓN DE ASISTENCIA POR WHATSAPP -->
+        <section class="px-6 py-8 text-center fade-in-up">
+            <div class="bg-white rounded-3xl p-7 shadow-lg border border-gold/30">
+                <i class="fa-brands fa-whatsapp text-4xl text-[#25D366] mb-3"></i>
+                <h3 class="font-serif text-2xl text-charcoal mb-2">Confirma tu asistencia</h3>
+                <p class="text-xs sm:text-sm text-charcoal/70 mb-6 leading-relaxed">
+                    Tu presencia es muy importante para nosotros. Por favor, confírmanos tu asistencia haciendo clic en el botón:
+                </p>
+
+                <a href="https://wa.me/51993111572?text=Hola%2C%20confirmo%20mi%20asistencia%20al%20matrimonio%20civil%20de%20Delcy%20y%20Julio%20el%2026%20de%20diciembre."
+                   target="_blank" rel="noopener noreferrer"
+                   class="w-full py-4 px-5 rounded-full bg-[#25D366] hover:bg-[#1EBE5D] text-white font-semibold text-sm shadow-lg shadow-[#25D366]/30 transition transform active:scale-95 flex items-center justify-center gap-2.5">
+                    <i class="fa-brands fa-whatsapp text-lg"></i>
+                    <span>Confirmar por WhatsApp</span>
+                </a>
+
+                <p class="text-xs text-sage mt-4 font-medium">
+                    <i class="fa-solid fa-phone text-[10px] mr-1"></i> Teléfono: 993 111 572
+                </p>
+            </div>
+        </section>
+
+        <!-- 7. BOTÓN COMPARTIR Y PIE DE PÁGINA -->
+        <footer class="px-6 pb-14 pt-2 text-center fade-in-up">
+            <button id="share-btn" type="button"
+                class="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-ivory border border-gold/50 text-gold-dark hover:bg-gold hover:text-white text-xs font-medium uppercase tracking-wider shadow-sm transition mb-8 cursor-pointer">
+                <i class="fa-solid fa-share-nodes"></i>
+                <span>Compartir Invitación</span>
+            </button>
+
+            <div class="ornament-line w-32 mx-auto mb-5"></div>
+
+            <p class="font-script text-4xl text-gold-dark mb-1">¡Los esperamos!</p>
+            <p class="font-serif italic text-xs text-sage">Delcy &amp; Julio • 2026</p>
+        </footer>
+
+    </main>
+
+    <!-- =========================================================
+         JAVASCRIPT: MÚSICA, CARRUSEL, CUENTA REGRESIVA, PÉTALOS
+    ========================================================== -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 1. REFERENCIAS DEL DOM ---
+            const envelopeScreen = document.getElementById('envelope-screen');
+            const openBtn = document.getElementById('open-invitation-btn');
+            const musicControls = document.getElementById('music-controls');
+            const musicBtn = document.getElementById('music-toggle-btn');
+            const musicIcon = document.getElementById('music-icon');
+            const musicStatusText = document.getElementById('music-status-text');
+            const musicSubstatusText = document.getElementById('music-substatus-text');
+            const fallbackPanel = document.getElementById('music-fallback-panel');
+            const weddingAudio = document.getElementById('wedding-audio');
+            const uploadAudioInput = document.getElementById('upload-audio');
+
+            // --- 2. MÚSICA: REPRODUCCIÓN INMEDIATA DE AUDIO ADJUNTO ---
+            let isPlaying = false;
+
+            function updateMusicUI(playing, title, subtitle) {
+                isPlaying = playing;
+                musicStatusText.textContent = title;
+                musicSubstatusText.textContent = subtitle;
+                if (playing) {
+                    musicIcon.className = 'fa-solid fa-pause text-xs';
+                    musicBtn.classList.add('bg-gold', 'text-white');
+                    musicBtn.classList.remove('bg-ivory', 'text-gold-dark');
+                } else {
+                    musicIcon.className = 'fa-solid fa-play text-xs';
+                    musicBtn.classList.remove('bg-gold', 'text-white');
+                    musicBtn.classList.add('bg-ivory', 'text-gold-dark');
+                }
+            }
+
+            function playWeddingAudio() {
+                if (!weddingAudio) return;
+                weddingAudio.volume = 0.85;
+                const playPromise = weddingAudio.play();
+                if (playPromise !== undefined) {
+                    playPromise.then(() => {
+                        fallbackPanel.classList.add('hidden');
+                        updateMusicUI(true, 'Canción', 'Reproduciendo');
+                    }).catch(() => {
+                        fallbackPanel.classList.remove('hidden');
+                        updateMusicUI(false, 'Canción', 'En pausa');
+                    });
+                }
+            }
+
+            function toggleMusic() {
+                if (!weddingAudio) return;
+                if (weddingAudio.paused) {
+                    playWeddingAudio();
+                } else {
+                    weddingAudio.pause();
+                    updateMusicUI(false, 'Canción', 'En pausa');
+                }
+            }
+
+            // Si el usuario selecciona su archivo de audio desde el dispositivo
+            if (uploadAudioInput) {
+                uploadAudioInput.addEventListener('change', (e) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                        const audioUrl = URL.createObjectURL(file);
+                        weddingAudio.src = audioUrl;
+                        playWeddingAudio();
+                        showToast('Canción cargada y reproduciendo');
+                    }
+                });
+            }
+
+            // Abrir invitación desde el sobre e iniciar la canción inmediatamente
+            if (openBtn && envelopeScreen) {
+                openBtn.addEventListener('click', () => {
+                    envelopeScreen.classList.add('hidden-screen');
+                    musicControls.classList.remove('hidden');
+                    musicControls.classList.add('flex');
+                    playWeddingAudio();
+                    triggerScrollAnimations();
+                });
+            } else {
+                musicControls.classList.remove('hidden');
+                musicControls.classList.add('flex');
+                triggerScrollAnimations();
+            }
+
+            musicBtn.addEventListener('click', toggleMusic);
+
+            // --- 3. CARRUSEL DE FOTOS ---
+            const track = document.getElementById('carousel-track');
+            const dots = document.querySelectorAll('.carousel-dot');
+            const prevBtn = document.getElementById('prev-slide');
+            const nextBtn = document.getElementById('next-slide');
+            let currentSlide = 0;
+            const totalSlides = 3;
+
+            function goToSlide(index) {
+                currentSlide = (index + totalSlides) % totalSlides;
+                track.style.transform = `translateX(-${currentSlide * 100}%)`;
+                dots.forEach((dot, i) => {
+                    if (i === currentSlide) {
+                        dot.classList.remove('w-2', 'bg-gold/30');
+                        dot.classList.add('w-6', 'bg-gold');
+                    } else {
+                        dot.classList.remove('w-6', 'bg-gold');
+                        dot.classList.add('w-2', 'bg-gold/30');
+                    }
+                });
+            }
+
+            prevBtn.addEventListener('click', () => goToSlide(currentSlide - 1));
+            nextBtn.addEventListener('click', () => goToSlide(currentSlide + 1));
+            dots.forEach(dot => {
+                dot.addEventListener('click', () => goToSlide(parseInt(dot.dataset.index, 10)));
+            });
+
+            // Soporte de deslizamiento táctil (swipe) en móvil
+            let touchStartX = 0;
+            track.addEventListener('touchstart', (e) => {
+                touchStartX = e.changedTouches[0].screenX;
+            }, { passive: true });
+            track.addEventListener('touchend', (e) => {
+                const touchEndX = e.changedTouches[0].screenX;
+                if (touchStartX - touchEndX > 45) goToSlide(currentSlide + 1);
+                if (touchEndX - touchStartX > 45) goToSlide(currentSlide - 1);
+            }, { passive: true });
+
+            // Permitir cargar sus propias fotos desde el dispositivo
+            const uploadInput = document.getElementById('upload-photos');
+            uploadInput.addEventListener('change', (e) => {
+                const files = Array.from(e.target.files).slice(0, 3);
+                files.forEach((file, idx) => {
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        const imgEl = document.getElementById(`photo-${idx + 1}`);
+                        if (imgEl) imgEl.src = ev.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                });
+                if (files.length > 0) showToast(`${files.length} foto(s) cargada(s) en la galería`);
+            });
+
+            // --- 4. CUENTA REGRESIVA (26/12/2026 12:00 PM) ---
+            const weddingDate = new Date('2026-12-26T12:00:00-05:00').getTime();
+
+            function updateCountdown() {
+                const now = new Date().getTime();
+                const distance = weddingDate - now;
+
+                if (distance <= 0) {
+                    document.getElementById('cd-days').textContent = '00';
+                    document.getElementById('cd-hours').textContent = '00';
+                    document.getElementById('cd-minutes').textContent = '00';
+                    document.getElementById('cd-seconds').textContent = '00';
+                    return;
+                }
+
+                const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+                document.getElementById('cd-days').textContent = String(days).padStart(2, '0');
+                document.getElementById('cd-hours').textContent = String(hours).padStart(2, '0');
+                document.getElementById('cd-minutes').textContent = String(minutes).padStart(2, '0');
+                document.getElementById('cd-seconds').textContent = String(seconds).padStart(2, '0');
+            }
+
+            updateCountdown();
+            setInterval(updateCountdown, 1000);
+
+            // --- 5. DESCARGAR ARCHIVO .ICS PARA CALENDARIO ---
+            document.getElementById('download-ics-btn').addEventListener('click', () => {
+                const icsContent = [
+                    'BEGIN:VCALENDAR',
+                    'VERSION:2.0',
+                    'PRODID:-//Delcy y Julio//Invitacion Boda Civil//ES',
+                    'BEGIN:VEVENT',
+                    'DTSTART:20261226T170000Z',
+                    'DTEND:20261226T220000Z',
+                    'SUMMARY:Matrimonio Civil - Delcy & Julio',
+                    'DESCRIPTION:Celebración del matrimonio civil de Delcy Nydia Pozo Meza y Julio César López Godoy. Confirmaciones: 993111572',
+                    'LOCATION:Turmanya - Rosavero',
+                    'END:VEVENT',
+                    'END:VCALENDAR'
+                ].join('\r\n');
+
+                const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'Matrimonio_Civil_Delcy_y_Julio.ics';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+                showToast('Evento guardado para tu calendario');
+            });
+
+            // --- 6. COMPARTIR INVITACIÓN ---
+            function showToast(msg) {
+                const toast = document.getElementById('toast');
+                toast.textContent = msg;
+                toast.classList.add('show');
+                setTimeout(() => toast.classList.remove('show'), 2800);
+            }
+
+            document.getElementById('share-btn').addEventListener('click', async () => {
+                const shareData = {
+                    title: 'Invitación | Delcy & Julio',
+                    text: '¡Nos casamos! Te invitamos al matrimonio civil de Delcy Nydia Pozo Meza y Julio César López Godoy el 26 de diciembre de 2026 a las 12:00 PM en Turmanya - Rosavero.',
+                    url: window.location.href
+                };
+
+                if (navigator.share) {
+                    try {
+                        await navigator.share(shareData);
+                        return;
+                    } catch (err) {
+                        // Usuario canceló o no soportado
+                    }
+                }
+
+                // Fallback usando execCommand('copy')
+                const tempInput = document.createElement('textarea');
+                tempInput.value = `${shareData.text} ${shareData.url}`;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                try {
+                    document.execCommand('copy');
+                    showToast('Invitación copiada para pegar en WhatsApp');
+                } catch (e) {
+                    showToast('No se pudo copiar automáticamente');
+                }
+                document.body.removeChild(tempInput);
+            });
+
+            // --- 7. ANIMACIONES DE APARICIÓN AL HACER SCROLL ---
+            function triggerScrollAnimations() {
+                const elements = document.querySelectorAll('.fade-in-up');
+                const observer = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add('visible');
+                        }
+                    });
+                }, { threshold: 0.1 });
+
+                elements.forEach(el => observer.observe(el));
+            }
+
+            // --- 8. PÉTALOS Y DESTELLOS DORADOS FLOTANTES ---
+            const canvas = document.getElementById('petals-canvas');
+            const ctx = canvas.getContext('2d');
+            let particles = [];
+
+            function resizeCanvas() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            class SparklePetal {
+                constructor() {
+                    this.reset();
+                    this.y = Math.random() * canvas.height;
+                }
+                reset() {
+                    this.x = Math.random() * canvas.width;
+                    this.y = -15;
+                    this.size = Math.random() * 5 + 3;
+                    this.speedY = Math.random() * 0.7 + 0.35;
+                    this.speedX = Math.random() * 0.6 - 0.3;
+                    this.angle = Math.random() * Math.PI * 2;
+                    this.spin = (Math.random() - 0.5) * 0.03;
+                    this.opacity = Math.random() * 0.45 + 0.2;
+                    this.isGold = Math.random() > 0.45;
+                }
+                update() {
+                    this.y += this.speedY;
+                    this.x += this.speedX + Math.sin(this.angle) * 0.25;
+                    this.angle += this.spin;
+                    if (this.y > canvas.height + 20) this.reset();
+                }
+                draw() {
+                    ctx.save();
+                    ctx.translate(this.x, this.y);
+                    ctx.rotate(this.angle);
+                    ctx.globalAlpha = this.opacity;
+                    if (this.isGold) {
+                        ctx.fillStyle = '#C5A059';
+                        ctx.beginPath();
+                        ctx.arc(0, 0, this.size * 0.45, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else {
+                        ctx.fillStyle = '#E8DFD1';
+                        ctx.beginPath();
+                        ctx.ellipse(0, 0, this.size, this.size * 0.55, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                    ctx.restore();
+                }
+            }
+
+            for (let i = 0; i < 24; i++) {
+                particles.push(new SparklePetal());
+            }
+
+            function animatePetals() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles.forEach(p => {
+                    p.update();
+                    p.draw();
+                });
+                requestAnimationFrame(animatePetals);
+            }
+
+            window.onload = function () {
+                animatePetals();
+            };
+        });
+    </script>
+</body>
+</html>
